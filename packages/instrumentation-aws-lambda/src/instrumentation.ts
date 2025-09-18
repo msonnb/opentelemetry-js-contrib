@@ -179,10 +179,16 @@ export class AwsLambdaInstrumentation extends InstrumentationBase<AwsLambdaInstr
     return (
       original: Handler | StreamifyHandler
     ): Handler | StreamifyHandler => {
-      const patchedHandler = this._getPatchHandler(
+      let patchedHandler = this._getPatchHandler(
         original,
         handlerLoadStartTime
       );
+
+      const { handlerWrapper } = this.getConfig();
+
+      if (handlerWrapper) {
+        patchedHandler = handlerWrapper(patchedHandler);
+      }
 
       if (this._isStreamingHandler(original)) {
         // Streaming handlers have special symbols that we need to copy over to the patched handler.

@@ -21,6 +21,7 @@ export {
 export type {
   AwsLambdaInstrumentationConfig,
   EventContextExtractor,
+  HandlerWrapper,
   RequestHook,
   ResponseHook,
 } from './types';

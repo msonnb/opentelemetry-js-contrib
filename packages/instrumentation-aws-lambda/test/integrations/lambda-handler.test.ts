@@ -1207,6 +1207,71 @@ describe('lambda handler', () => {
       });
     });
 
+    describe('handlerWrapper', () => {
+      it('should apply handlerWrapper to regular handlers', async () => {
+        initializeHandler('lambda-test/async.handler', {
+          handlerWrapper: handler => {
+            const wrappedHandler = async (
+              event: any,
+              context: any,
+              callback?: any
+            ) => {
+              const result = await handler(event, context, callback);
+              return result + ' wrapped';
+            };
+            return wrappedHandler as typeof handler;
+          },
+        });
+
+        const result = await lambdaRequire('lambda-test/async').handler(
+          'arg',
+          ctx
+        );
+
+        assert.strictEqual(
+          result,
+          'ok wrapped',
+          'handlerWrapper should modify the result'
+        );
+
+        const spans = memoryExporter.getFinishedSpans();
+        assert.strictEqual(spans.length, 1);
+        assertSpanSuccess(spans[0]);
+      });
+
+      it('should apply handlerWrapper to streaming handlers', async () => {
+        let wrapperCalled = false;
+
+        initializeHandler('lambda-test/streaming.handler', {
+          handlerWrapper: handler => {
+            wrapperCalled = true;
+            return handler;
+          },
+        });
+
+        const responseStream = createMockResponseStream();
+        const handlerModule = lambdaRequire('lambda-test/streaming');
+        const handler = handlerModule.handler;
+        await handler('arg', responseStream, ctx);
+
+        assert.strictEqual(
+          wrapperCalled,
+          true,
+          'handlerWrapper should be called for streaming handlers'
+        );
+
+        const spans = memoryExporter.getFinishedSpans();
+        assert.strictEqual(spans.length, 1);
+        assertSpanSuccess(spans[0]);
+
+        assert.strictEqual(
+          handler[AWS_HANDLER_STREAMING_SYMBOL],
+          AWS_HANDLER_STREAMING_RESPONSE,
+          'AWS_HANDLER_STREAMING_SYMBOL should be preserved with handlerWrapper'
+        );
+      });
+    });
+
     describe('symbol preservation', () => {
       it('should preserve AWS_HANDLER_STREAMING_SYMBOL on streaming handlers', async () => {
         initializeHandler('lambda-test/streaming.handler');

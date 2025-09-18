@@ -16,7 +16,7 @@
 
 import { Span, Context as OtelContext } from '@opentelemetry/api';
 import { InstrumentationConfig } from '@opentelemetry/instrumentation';
-import type { Context } from 'aws-lambda';
+import type { Context, Handler, StreamifyHandler } from 'aws-lambda';
 
 export type RequestHook = (
   span: Span,
@@ -35,10 +35,15 @@ export type EventContextExtractor = (
   event: any,
   context: Context
 ) => OtelContext;
+
+export type HandlerWrapper = <T extends Handler | StreamifyHandler>(
+  handler: T
+) => T;
 export interface AwsLambdaInstrumentationConfig extends InstrumentationConfig {
   requestHook?: RequestHook;
   responseHook?: ResponseHook;
   eventContextExtractor?: EventContextExtractor;
   lambdaHandler?: string;
   lambdaStartTime?: number;
+  handlerWrapper?: HandlerWrapper;
 }
